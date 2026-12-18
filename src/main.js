@@ -1,5 +1,5 @@
 import * as Cesium from 'cesium';
-import 'cesium/Build/Cesium/Widgets/widget.css';
+// vite-plugin-cesium supplies the Cesium widget stylesheet in dev and builds.
 import './styles/main.css';
 
 /**
@@ -49,6 +49,7 @@ async function init() {
     }));
 
     loaderStatus && (loaderStatus.textContent = 'Ready — OmniWeather');
+    loadingScreen?.remove();
     console.log('[OmniWeather] Globe ready');
   } catch (err) {
     console.error('[OmniWeather] Init failed:', err);

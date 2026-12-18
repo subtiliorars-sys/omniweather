@@ -9,6 +9,7 @@
  * - Screen-space and world-space rendering
  */
 
+import * as Cesium from 'cesium';
 import { AnnotationEngine } from '../annotations/annotationEngine.js';
 import { ScreenAnnotationRenderer } from '../annotations/screenAnnotationRenderer.js';
 import { WorldAnnotationRenderer } from '../annotations/worldAnnotationRenderer.js';
@@ -24,8 +25,8 @@ export class OmniAnnotations {
   }
 
   setMode(mode) {
-    this.mode = mode;
     this.engine.setMode(mode);
+    this.mode = mode;
   }
 
   async onGlobeClick(position) {
@@ -41,13 +42,14 @@ export class OmniAnnotations {
       lon: Cesium.Math.toDegrees(cartographic.longitude),
     };
 
+    let result;
     switch (this.mode) {
       case 'pin':
-        return this.engine.addPin(coords);
+        result = this.engine.addPin(coords); break;
       case 'circle':
-        return this.engine.addCircle(coords, this._currentCircleRadius ?? 1000);
+        result = this.engine.addCircle(coords, this._currentCircleRadius ?? 1000); break;
       case 'rectangle':
-        return this.engine.addRectangle(coords, this._currentRectSize ?? 5000);
+        result = this.engine.addRectangle(coords, this._currentRectSize ?? 5000); break;
       case 'route':
         return this.engine.addRoutePoint(coords);
       case 'polygon':
@@ -55,6 +57,8 @@ export class OmniAnnotations {
       default:
         return null;
     }
+    this.render();
+    return result;
   }
 
   setCircleRadius(meters) {
@@ -67,18 +71,18 @@ export class OmniAnnotations {
 
   finishDraw() {
     const result = this.engine.finishCurrent();
-    this.worldRenderer.render(this.engine.getAll());
+    this.render();
     return result;
   }
 
   deleteAnnotation(id) {
     this.engine.delete(id);
-    this.worldRenderer.render(this.engine.getAll());
+    this.render();
   }
 
   clearAll() {
     this.engine.clear();
-    this.worldRenderer.render([]);
+    this.render();
   }
 
   exportGeoJSON() {
@@ -87,7 +91,18 @@ export class OmniAnnotations {
 
   importGeoJSON(geojson) {
     this.engine.fromGeoJSON(geojson);
-    this.worldRenderer.render(this.engine.getAll());
+    this.render();
+  }
+
+  render() {
+    const annotations = this.engine.getAll();
+    this.worldRenderer.render(annotations);
+    this.screenRenderer.render(annotations);
+  }
+
+  destroy() {
+    this.worldRenderer.destroy();
+    this.screenRenderer.destroy();
   }
 
   getAll() {
